@@ -1,0 +1,8 @@
+{
+  "name": "braid",
+  "version": 1,
+  "public": true,
+  "tags": ["parser", "grammar", "workbench"],
+  "matrix": [[1, 2], [3, 4]],
+  "nothing": null
+}

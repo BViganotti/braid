@@ -1,0 +1,17 @@
+grammar Lists;
+
+// Nullable and left-recursive list productions with explicit list actions.
+%start document
+
+%token WORD /[a-z]+/
+%token COMMA ","
+%token SEMI ";"
+%ignore WS /[ \t\r\n]+/
+
+document : entries            => node("document", $1) ;
+entries  :                    => list()
+         | entries entry      => list($1, $2)
+         ;
+entry    : WORD               => node("word", $1)
+         | WORD COMMA WORD    => node("pair", $1, $3)
+         ;

@@ -1,0 +1,58 @@
+grammar Mini;
+
+// A tiny statement language. Demonstrates lists, precedence, strings and an
+// if-statement whose recursive body is a program.
+%start program
+
+%token LET "let"
+%token IF "if"
+%token ELSE "else"
+%token WHILE "while"
+%token PRINT "print"
+%token ID /[A-Za-z_][A-Za-z0-9_]*/
+%token NUMBER /[0-9]+/
+%token STRING /"([^"\\]|\\.)*"/
+%token PLUS "+"
+%token MINUS "-"
+%token STAR "*"
+%token SLASH "/"
+%token EQ "=="
+%token LT "<"
+%token ASSIGN "="
+%token LPAREN "("
+%token RPAREN ")"
+%token LBRACE "{"
+%token RBRACE "}"
+%token SEMI ";"
+%ignore WS /[ \t\r\n]+/
+%ignore COMMENT /\/\/[^\n]*/
+
+%left EQ LT
+%left PLUS MINUS
+%left STAR SLASH
+
+program :                            => empty("program")
+        | program stmt               => node("program", $1, $2)
+        ;
+
+stmt : LET ID ASSIGN expr SEMI            => node("let", $2, $4)
+     | IF LPAREN expr RPAREN LBRACE program RBRACE => node("if", $3, $6)
+     | IF LPAREN expr RPAREN LBRACE program RBRACE ELSE LBRACE program RBRACE
+                                              => node("if-else", $3, $6, $10)
+     | WHILE LPAREN expr RPAREN LBRACE program RBRACE => node("while", $3, $6)
+     | PRINT expr SEMI                     => node("print", $2)
+     | expr SEMI                           => node("expr-stmt", $1)
+     ;
+
+expr : expr PLUS expr    => node("add", $1, $3)
+     | expr MINUS expr   => node("sub", $1, $3)
+     | expr STAR expr    => node("mul", $1, $3)
+     | expr SLASH expr   => node("div", $1, $3)
+     | expr EQ expr      => node("eq", $1, $3)
+     | expr LT expr      => node("lt", $1, $3)
+     | MINUS expr        => node("neg", $2)
+     | LPAREN expr RPAREN
+     | ID                => node("var", $1)
+     | NUMBER            => node("num", $1)
+     | STRING            => node("str", $1)
+     ;

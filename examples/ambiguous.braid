@@ -1,0 +1,18 @@
+grammar Ambiguous;
+
+// The classic dangling-else grammar. It is intentionally ambiguous and is used
+// by the Studio to demonstrate ambiguity witnesses and LALR conflicts.
+%start stmt
+
+%token IF "if"
+%token THEN "then"
+%token ELSE "else"
+%token OTHER "other"
+%ignore WS /[ \t\r\n]+/
+
+stmt : IF expr THEN stmt
+     | IF expr THEN stmt ELSE stmt
+     | OTHER
+     ;
+
+expr : OTHER ;
