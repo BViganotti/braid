@@ -2,7 +2,7 @@
 
 Repository: <https://github.com/BViganotti/braid>
 Date: 2026-12-01
-Final history: **103 commits**
+Final history: **104 commits**
 Status: Definition of Done satisfied; see the checklist below.
 
 Braid is a local browser parser-generator and grammar workbench built with
@@ -43,9 +43,9 @@ Measured with `wc -l` over tracked text files.
 | **Product + UI** | **15,507** |
 | Conformance/fuzz/bench crates | 5,038 |
 | Rust total | 18,731 |
-| Documentation (root + docs) | 2,346 |
+| Documentation (root + docs) | 2,577 |
 | Embedded examples + fixtures | 182 |
-| **All tracked text** | **23,473** |
+| **All tracked text** | **23,704** |
 
 The product Rust plus original UI is 15.5k LOC, inside the PLAN's 14–16k
 product target. The repository as a whole is larger because the conformance
@@ -55,7 +55,7 @@ malformed-input corpora, measurement code and reference implementations.
 
 ## Commits
 
-**103 commits**, one vertical slice at a time, grouped as:
+**104 commits**, one vertical slice at a time, grouped as:
 
 - P0 scaffold: workspace, license, Makefile, spans, diagnostics.
 - P1 grammar: DSL lexer, regex NFA, scanner, resolver, precedence, actions,
