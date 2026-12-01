@@ -583,13 +583,20 @@ pub fn parse(
         patch_tree(&mut witness.second, grammar, tokens);
         let mut positions: Vec<usize> = tokens.iter().map(|t| t.span.start).collect();
         positions.push(tokens.last().map(|t| t.span.end).unwrap_or(0));
-        witness.span = Span::new(
-            positions
-                .get(witness.span.start)
-                .copied()
-                .unwrap_or(0),
-            positions.get(witness.span.end).copied().unwrap_or(0),
-        );
+        let spans: Vec<Span> = tokens.iter().map(|t| t.span).collect();
+        let span_start = positions
+            .get(witness.span.start)
+            .copied()
+            .unwrap_or(0);
+        let span_end = if witness.span.end > witness.span.start {
+            spans
+                .get(witness.span.end.saturating_sub(1))
+                .map(|s| s.end)
+                .unwrap_or(span_start)
+        } else {
+            span_start
+        };
+        witness.span = Span::new(span_start, span_end);
     }
 
     Ok(EarleyResult {
@@ -765,6 +772,20 @@ mod tests {
         let g = grammar("s : | s ;");
         let result = parse(&g, &[], EarleyLimits::default()).unwrap();
         assert_eq!(count_leaves(&result.tree), 0);
+    }
+
+    #[test]
+    fn branch_spans_end_at_the_last_token_not_the_next_token() {
+        let g = grammar("%token A \"a\"\n%ignore WS / +/\ne : t ;\nt : A ;");
+        let toks = tokens(&g, "a   ");
+        let result = parse(&g, &toks, EarleyLimits::default()).unwrap();
+        assert_eq!(result.tree.span(), Span::new(0, 1));
+        match &result.tree {
+            ParseNode::Branch { children, .. } => {
+                assert_eq!(children[0].span(), Span::new(0, 1));
+            }
+            other => panic!("{other:?}"),
+        }
     }
 
     #[test]

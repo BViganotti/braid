@@ -399,8 +399,24 @@ pub(crate) fn patch_tokens(
         } => {
             let token_start = *start;
             let token_end = *end;
-            *start = positions.get(token_start).copied().unwrap_or(0);
-            *end = positions.get(token_end).copied().unwrap_or(0);
+            let byte_start = positions
+                .get(token_start)
+                .copied()
+                .or_else(|| spans.last().map(|s| s.end))
+                .unwrap_or(0);
+            // The branch ends at the end of its last token, not at the start
+            // of the next token. This keeps Earley and LALR spans identical
+            // and avoids swallowing trailing ignored whitespace.
+            let byte_end = if token_end > token_start {
+                spans
+                    .get(token_end.saturating_sub(1))
+                    .map(|s| s.end)
+                    .unwrap_or(byte_start)
+            } else {
+                byte_start
+            };
+            *start = byte_start;
+            *end = byte_end;
             for child in children {
                 patch_tokens(child, terminals, spans, positions);
             }
