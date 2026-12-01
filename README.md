@@ -1,20 +1,15 @@
 # Braid
 
-Braid is a local browser parser-generator and grammar workbench. You write a
+Braid is a local browser parser-generator and grammar workbench. Write a
 grammar in a small EBNF-like DSL, paste an input, and Braid builds an Earley
-parser and an LALR(1) parser from the same grammar. You can inspect the token
-stream, the parse forest, an ambiguity witness, LALR item sets and conflicts,
-the generated AST and recovery diagnostics — all in a local Studio served on
-`127.0.0.1`.
+parser and an LALR(1) parser from the same grammar. Inspect the token stream,
+parse forest, ambiguity witnesses, LALR item sets and conflicts, the generated
+AST and bounded error recovery — all in a loopback Studio.
 
 Braid is a developer tool. It is not a database, a CRDT, a crash analyzer, an
 observability product, or a CLI.
 
-## Status
-
-This repository is built as a one-shot implementation of `PLAN.md`. See
-`FINAL_REPORT.md` for the measured state, `LIMITATIONS.md` for honest gaps and
-`CHANGELOG.md` for the slice-by-slice history.
+![Braid Studio](docs/braid-studio.png)
 
 ## Quick start
 
@@ -22,35 +17,35 @@ This repository is built as a one-shot implementation of `PLAN.md`. See
 cargo run --release -p braid-studio
 ```
 
-The launcher binds a loopback HTTP server, generates a random capability token,
+The launcher binds a random port on `127.0.0.1`, generates a capability token,
 prints the URL and opens your default browser. There is no terminal prompt.
 
 Studio flow:
 
-1. Pick or edit a grammar in the left editor (examples: JSON, expression
-   calculator, mini language, ambiguous list grammar).
+1. Pick an example (JSON, calculator, mini language, lists, dangling else) or
+   write a grammar.
 2. Edit the input.
-3. Press **Analyze** (or `Cmd/Ctrl+Enter`).
-4. Inspect tokens, parse tree, AST, LALR item sets, conflicts, ambiguity
-   witnesses, incremental stats and error recovery in the tabs.
+3. Press **Analyze** (`Cmd/Ctrl+Enter`).
+4. Inspect tokens, the Earley tree, the LALR tree, AST, item sets, conflicts,
+   ambiguity witnesses, recovery edits, incremental stats and diagnostics.
 
-Everything is computed locally. The UI is original HTML, CSS and JavaScript
-compiled into the binary with `include_str!`. No CDN, no web fonts, no runtime
-downloads, no external parser library.
+Everything is computed locally by the Rust crates. The UI is original HTML, CSS
+and JavaScript compiled into the binary with `include_str!`. No CDN, no web
+fonts, no runtime downloads, no external parser library, no external crates.
 
 ## Workspace
 
 | Crate | Responsibility |
 |---|---|
-| `braid-grammar` | Grammar DSL lexer/parser, symbols, precedence, semantic actions, terminal regex engine, bounded scanner |
-| `braid-earley` | Earley recognizer/parser, packed derivation forest, ambiguity witnesses |
-| `braid-lalr` | FIRST/FOLLOW, LR(0)/LR(1) item sets, LALR(1) merge, tables, conflict resolution and reporting, parser |
-| `braid-ast` | Generic AST, action evaluation, visitors, JSON export, text round-trip |
-| `braid-incr` | Incremental tokenization, edit tracking, sound full-parse fallback, error recovery |
-| `braid-studio` | Loopback HTTP/SSE server, own JSON, embedded Studio assets, launcher |
-| `braid-tests` | Conformance suite: 100 grammars, parser agreement, determinism |
-| `braid-fuzz` | Deterministic malformed-input fuzzing, no external fuzzing crate |
-| `braid-bench` | Real, measured micro-benchmarks |
+| `braid-grammar` | Grammar DSL, regex terminals, bounded scanner, resolved model |
+| `braid-earley` | Earley recognizer/parser, derivation forest, ambiguity witnesses |
+| `braid-lalr` | FIRST/FOLLOW, canonical LR(1), LALR merge, tables, conflicts, parser |
+| `braid-ast` | Action evaluation, generic AST, visitors, JSON, text round-trip |
+| `braid-incr` | Incremental tokenization, cached full parses, error recovery |
+| `braid-studio` | Own JSON/HTTP/SSE, embedded Studio assets, launcher |
+| `braid-tests` | 100-grammar conformance, agreement, malformed, determinism |
+| `braid-fuzz` | Deterministic standard-library fuzzing |
+| `braid-bench` | Real measured pipeline benchmarks |
 
 ## Grammar DSL
 
@@ -58,80 +53,111 @@ downloads, no external parser library.
 grammar Calc;
 
 %start expr
+
 %token NUMBER /[0-9]+/
 %token PLUS "+"
-%token MINUS "-"
 %token STAR "*"
-%token SLASH "/"
 %token LPAREN "("
 %token RPAREN ")"
 %ignore WS /[ \t\r\n]+/
 
-%left PLUS MINUS
-%left STAR SLASH
+%left PLUS
+%left STAR
 
-expr : expr PLUS term   => node("add", $1, $3)
-     | expr MINUS term  => node("sub", $1, $3)
+expr : expr PLUS term    => node("add", $1, text($2), $3)
      | term
      ;
-term : term STAR atom   => node("mul", $1, $3)
-     | term SLASH atom  => node("div", $1, $3)
+term : term STAR atom    => node("mul", $1, text($2), $3)
      | atom
      ;
-atom : NUMBER           => node("num", $1)
+atom : NUMBER            => node("num", text($1))
      | LPAREN expr RPAREN
      ;
 ```
-
-Rules:
 
 - `grammar Name;` names the grammar (optional).
 - `%start name` selects the start symbol (default: first rule).
 - `%token NAME "literal"` or `%token NAME /regex/` declares a terminal.
 - `%ignore NAME /regex/` declares a skipped terminal.
 - `%left`, `%right`, `%nonassoc` declare precedence levels, lowest first.
-- A production may end with `%prec TOKEN` to override its precedence.
-- Actions use `$n` (1-based RHS child), string literals and calls:
-  `node("kind", ...)`, `list(...)`, `text($n)`. No action means a node named
-  after the left-hand side.
+- A production may end with `%prec TOKEN`.
+- Actions are sandboxed data: `$n`, string literals, `node`, `empty`, `list`,
+  `text`, `pass`. No user code is executed.
+- No action means a node named after the left-hand side; all token children are
+  retained.
 
-Terminal regular expressions support literals, `.`, character classes
-(`[a-z]`, `[^"]`, escapes), grouping, alternation and the `* + ? {m,n}`
-quantifiers. Matching is longest-match with declaration-order tie breaking.
+Terminal regexes support literals, `.`, classes, escapes, grouping, alternation
+and `* + ? {m,n}`. Scanning is longest-match with declaration-order ties.
+See [docs/grammar.md](docs/grammar.md) for the full reference.
 
 ## Library
 
 ```rust
-use braid_grammar::Grammar;
-use braid_earley::parse;
 use braid_ast::AstBuilder;
+use braid_earley::{EarleyLimits, parse};
+use braid_grammar::Grammar;
 
 let grammar = Grammar::parse(SRC).expect("valid grammar");
-let tokens = grammar.tokenize("1 + 2");
-let result = parse(&grammar, &tokens, Limits::default()).unwrap();
-let ast = AstBuilder::new(&grammar).build(&result.tree).unwrap();
+let lexed = grammar.tokenize("1 + 2");
+let result = parse(&grammar, &lexed.tokens, EarleyLimits::default()).unwrap();
+let ast = AstBuilder::new(&grammar)
+    .build_with_tokens(&result.tree, &lexed.tokens)
+    .unwrap();
 ```
 
-See `docs/` for the DSL reference, architecture, parsing semantics and
-soundness model.
+The headless pipeline is the same one used by the Studio:
+
+```rust
+let report = braid_studio::analyze(grammar_src, input, Default::default());
+```
 
 ## Testing
 
 ```sh
 cargo test
 cargo test --release
-cargo run --release -p braid-fuzz
+cargo run --release -p braid-fuzz -- --iterations 20000
 cargo run --release -p braid-bench
 ```
 
-The conformance suite generates 100 grammars, checks Earley/LALR agreement on
-accepted inputs, rejects negative fixtures, verifies AST token round-trips,
-checks ambiguity witnesses, and drives 1,000 malformed inputs. Studio is tested
-headlessly through its HTTP API and end-to-end with Playwright.
+The conformance suite generates exactly 100 grammars and checks compilation,
+positive/negative acceptance, Earley/LALR agreement on clean tables, identical
+ASTs for unambiguous parses, ambiguity witnesses, AST/JSON round-trips,
+determinism, incremental equality, recovery truthfulness, resource limits and
+1,000 malformed inputs plus 1,000 malformed grammar strings.
+
+The real browser flow is tested with Playwright:
+
+```sh
+cargo build --release -p braid-studio
+NODE_PATH="$(npm root -g)" node tests/studio_e2e.mjs
+```
+
+See [docs/testing.md](docs/testing.md) for the complete gate.
+
+## Documentation
+
+- [Grammar DSL](docs/grammar.md)
+- [Architecture and bounds](docs/architecture.md)
+- [Parsing semantics and agreement](docs/parsing.md)
+- [Soundness model](docs/soundness.md)
+- [Studio](docs/studio.md)
+- [HTTP/SSE API](docs/api.md)
+- [Testing](docs/testing.md)
+- [Measured benchmarks](docs/benchmarks.md)
+- [Limitations](LIMITATIONS.md)
+- [Final report](FINAL_REPORT.md)
+- [Changelog](CHANGELOG.md)
 
 ## Non-negotiables
 
 - Rust stable, Cargo workspace, standard library only.
-- No CI configuration, no vendored code, no external crates.
-- No fabricated results. If a capability is bounded or falls back, it is in
-  `LIMITATIONS.md` and surfaced in the Studio.
+- No CI configuration, no vendored code, no external runtime crates.
+- Soundness over speed: bounded memory, no panics on malformed input, no fake
+  parse or ambiguity results.
+- If a capability is bounded or falls back, it is documented in
+  [LIMITATIONS.md](LIMITATIONS.md) and surfaced in the Studio.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
