@@ -11,6 +11,14 @@ observability product, or a CLI.
 
 ![Braid Studio](docs/braid-studio.png)
 
+## Status
+
+At the final gate: 335 tests pass in debug and release, line coverage is 89.94%,
+the 20,000-iteration fuzz campaign is panic-free, and the Playwright Studio flow
+passes with zero external requests. See [docs/verification.md](docs/verification.md)
+for commands and recorded output. Repository:
+<https://github.com/BViganotti/braid>.
+
 ## Quick start
 
 ```sh
@@ -124,7 +132,9 @@ The conformance suite generates exactly 100 grammars and checks compilation,
 positive/negative acceptance, Earley/LALR agreement on clean tables, identical
 ASTs for unambiguous parses, ambiguity witnesses, AST/JSON round-trips,
 determinism, incremental equality, recovery truthfulness, resource limits and
-1,000 malformed inputs plus 1,000 malformed grammar strings.
+1,000 malformed inputs plus 1,000 malformed grammar strings. The full gate is
+335 tests; coverage and browser evidence are recorded in
+[docs/verification.md](docs/verification.md).
 
 The real browser flow is tested with Playwright:
 
@@ -145,6 +155,10 @@ See [docs/testing.md](docs/testing.md) for the complete gate.
 - [HTTP/SSE API](docs/api.md)
 - [Testing](docs/testing.md)
 - [Measured benchmarks](docs/benchmarks.md)
+- [Resource limits](docs/limits.md)
+- [Troubleshooting](docs/troubleshooting.md)
+- [Glossary](docs/glossary.md)
+- [Verification record](docs/verification.md)
 - [Limitations](LIMITATIONS.md)
 - [Final report](FINAL_REPORT.md)
 - [Changelog](CHANGELOG.md)
