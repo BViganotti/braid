@@ -14,6 +14,10 @@
 - [Testing](testing.md) — the complete local gate.
 - [Benchmarks](benchmarks.md) — captured measurements.
 - [Security](security.md) — trust boundaries and DoS controls.
+- [Limits](limits.md) — every hard bound and its failure mode.
+- [Troubleshooting](troubleshooting.md) — tokens, ports, conflicts and browsers.
+- [Glossary](glossary.md) — parser and Studio vocabulary.
+- [Verification](verification.md) — final build, test, coverage and E2E record.
 
 Project-level documents:
 

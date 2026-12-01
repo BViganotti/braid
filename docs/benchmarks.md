@@ -18,15 +18,15 @@ Output:
 Braid benchmarks (wall clock, this machine)
 benchmark                                   iters          ns/op  detail
 --------------------------------------------------------------------------------------------
-grammar/compile-calc                          500          19934  753 bytes
-grammar/compile-json                          500          34813  1175 bytes
-scan/layered-expression                      2000         216428  399 tokens
-scan/json                                    2000        3141647  6605 tokens, 16291 bytes
-earley/parse-layered-expression               500         630483  399 tokens
-lalr/build-layered                            500          48491  12 states
-lalr/parse-layered-expression                1000          26170  399 tokens
-ast/build+json                                500        3250986  6605 tokens
-incremental/small-tail-edit                  2000         196269  16291 bytes
+grammar/compile-calc                          500          19528  753 bytes
+grammar/compile-json                          500          33439  1175 bytes
+scan/layered-expression                      2000         170399  399 tokens
+scan/json                                    2000        2863650  6605 tokens, 16291 bytes
+earley/parse-layered-expression               500         587851  399 tokens
+lalr/build-layered                            500          45206  12 states
+lalr/parse-layered-expression                1000          25273  399 tokens
+ast/build+json                                500        3110242  6605 tokens
+incremental/small-tail-edit                  2000         213664  16291 bytes
 Host: macos aarch64
 ```
 
