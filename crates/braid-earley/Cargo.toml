@@ -1,0 +1,12 @@
+[package]
+name = "braid-earley"
+description = "Earley recognizer, parser and derivation forest for Braid"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+braid-grammar = { path = "../braid-grammar" }
+
+[lints]
+workspace = true
