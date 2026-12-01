@@ -76,6 +76,18 @@ commit; this file groups those slices.
 - Measured release benchmarks.
 - Playwright end-to-end Studio test with no external requests allowed.
 
+### Final verification
+
+- Release build: zero warnings.
+- Debug and release tests: 335 passed, 0 failed.
+- Coverage: 89.94% lines, 90.02% functions, 88.93% regions.
+- Fuzz: 20,000 deterministic iterations, no panic.
+- Playwright: full Studio flow passed, including report/AST downloads and
+  ambiguity, conflict, recovery and incremental views; no external requests.
+- Conformance: 100 grammars, 1,000 malformed inputs, 1,000 malformed grammar
+  strings.
+- Repository: <https://github.com/BViganotti/braid>.
+
 ### Fixes found by the gates
 - Prevent infinite recursion in FIRST on cyclic grammars.
 - Bound unary derivation cycles without hiding ambiguity.
