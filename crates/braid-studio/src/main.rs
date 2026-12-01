@@ -14,6 +14,7 @@ struct Options {
     port: u16,
     token: Option<String>,
     open: bool,
+    check: bool,
 }
 
 impl Default for Options {
@@ -22,6 +23,7 @@ impl Default for Options {
             port: 0,
             token: None,
             open: !env_flag("BRAID_NO_OPEN"),
+            check: false,
         }
     }
 }
@@ -36,11 +38,14 @@ fn env_flag(name: &str) -> bool {
 fn usage() -> &'static str {
     "braid — local grammar workbench\n\
      \n\
-     Usage: braid [--port N] [--no-open] [--token HEX]\n\
+     Usage: braid [--port N] [--no-open] [--token HEX] [--check]\n\
      \n\
      The server binds 127.0.0.1 only. A random capability token is generated\n\
      unless --token is supplied. The browser opens automatically unless\n\
-     --no-open or BRAID_NO_OPEN is set.\n"
+     --no-open or BRAID_NO_OPEN is set.\n\
+     \n\
+     --check starts the server, performs one loopback health request, prints\n\
+     the result and exits without opening a browser.\n"
 }
 
 fn parse_args(args: impl IntoIterator<Item = String>) -> Result<Option<Options>, String> {
@@ -65,6 +70,10 @@ fn parse_args(args: impl IntoIterator<Item = String>) -> Result<Option<Options>,
             }
             "--no-open" => options.open = false,
             "--open" => options.open = true,
+            "--check" => {
+                options.check = true;
+                options.open = false;
+            }
             other => return Err(format!("unknown argument `{other}`")),
         }
     }
@@ -124,6 +133,22 @@ fn main() {
         }
     };
     let url = server.url();
+    if options.check {
+        match braid_studio::http_get(server.addr(), "/api/health", None) {
+            Ok(response) if response.contains("200 OK") => {
+                println!("{{\"ok\":true,\"url\":\"{url}\"}}");
+                return;
+            }
+            Ok(response) => {
+                eprintln!("braid: health check failed: {response}");
+                std::process::exit(1);
+            }
+            Err(error) => {
+                eprintln!("braid: health check failed: {error}");
+                std::process::exit(1);
+            }
+        }
+    }
     println!("Braid Studio: {url}");
     println!("Braid binds 127.0.0.1 only. Press Ctrl-C to stop.");
     if options.open && !open_browser(&url) {
@@ -149,6 +174,7 @@ mod tests {
         assert_eq!(options.port, 0);
         assert!(options.token.is_none());
         assert!(options.open);
+        assert!(!options.check);
     }
 
     #[test]
@@ -159,6 +185,7 @@ mod tests {
         assert_eq!(options.port, 4321);
         assert_eq!(options.token.as_deref(), Some("deadbeef"));
         assert!(!options.open);
+        assert!(!options.check);
     }
 
     #[test]
@@ -174,6 +201,13 @@ mod tests {
         assert!(parse(&["--token", "short"]).is_err());
         assert!(parse(&["--token", "zzzzzzzz"]).is_err());
         assert!(parse(&["--unknown"]).is_err());
+    }
+
+    #[test]
+    fn check_mode_is_headless() {
+        let options = parse(&["--check"]).unwrap().unwrap();
+        assert!(options.check);
+        assert!(!options.open);
     }
 
     #[test]
