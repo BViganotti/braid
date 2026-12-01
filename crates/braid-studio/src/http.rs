@@ -101,12 +101,15 @@ impl fmt::Display for HttpError {
 
 impl std::error::Error for HttpError {}
 
-fn read_line<R: BufRead>(reader: &mut R, limit: usize) -> Result<String, HttpError> {
+fn read_line<R: BufRead>(reader: &mut R, limit: usize) -> Result<Option<String>, HttpError> {
     let mut bytes = Vec::new();
     let mut limited = std::io::Read::take(&mut *reader, (limit + 1) as u64);
     limited
         .read_until(b'\n', &mut bytes)
         .map_err(|e| HttpError::Io(e.to_string()))?;
+    if bytes.is_empty() {
+        return Ok(None);
+    }
     if bytes.len() > limit {
         return Err(HttpError::TooLarge(format!(
             "HTTP line exceeds {limit} bytes"
@@ -119,6 +122,7 @@ fn read_line<R: BufRead>(reader: &mut R, limit: usize) -> Result<String, HttpErr
         bytes.pop();
     }
     String::from_utf8(bytes)
+        .map(Some)
         .map_err(|_| HttpError::BadRequest("HTTP header is not valid UTF-8".into()))
 }
 
@@ -127,7 +131,9 @@ pub fn read_request<R: BufRead>(
     reader: &mut R,
     limits: HttpLimits,
 ) -> Result<Request, HttpError> {
-    let request_line = read_line(reader, limits.max_line_bytes)?;
+    let Some(request_line) = read_line(reader, limits.max_line_bytes)? else {
+        return Err(HttpError::BadRequest("unexpected end of request".into()));
+    };
     if request_line.is_empty() {
         return Err(HttpError::BadRequest("empty request line".into()));
     }
@@ -174,7 +180,9 @@ pub fn read_request<R: BufRead>(
     let mut headers = Vec::new();
     let mut header_bytes = request_line.len();
     loop {
-        let line = read_line(reader, limits.max_line_bytes)?;
+        let Some(line) = read_line(reader, limits.max_line_bytes)? else {
+            return Err(HttpError::BadRequest("unexpected end of headers".into()));
+        };
         header_bytes = header_bytes.saturating_add(line.len() + 2);
         if header_bytes > limits.max_header_bytes {
             return Err(HttpError::TooLarge(format!(
