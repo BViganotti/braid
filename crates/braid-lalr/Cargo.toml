@@ -1,0 +1,12 @@
+[package]
+name = "braid-lalr"
+description = "LALR(1) item sets, tables, conflicts and parser for Braid"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+braid-grammar = { path = "../braid-grammar" }
+
+[lints]
+workspace = true
