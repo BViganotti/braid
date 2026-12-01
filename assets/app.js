@@ -101,18 +101,32 @@
     return `${span.start}..${span.end}`;
   }
 
+  const byteEncoder = new TextEncoder();
+
   function lineCol(source, offset) {
     if (typeof source !== "string" || typeof offset !== "number") return "";
+    // Spans are UTF-8 byte offsets, not JavaScript UTF-16 indices. Walk the
+    // encoded bytes and count Unicode scalar values for the column.
+    const bytes = byteEncoder.encode(source);
+    const limit = Math.min(offset, bytes.length);
     let line = 1;
     let col = 1;
-    const limit = Math.min(offset, source.length);
-    for (let i = 0; i < limit; i += 1) {
-      if (source[i] === "\n") {
+    let i = 0;
+    while (i < limit) {
+      const byte = bytes[i];
+      if (byte === 0x0a) {
         line += 1;
         col = 1;
-      } else {
-        col += 1;
+        i += 1;
+        continue;
       }
+      let width = 1;
+      if (byte >= 0xf0) width = 4;
+      else if (byte >= 0xe0) width = 3;
+      else if (byte >= 0xc0) width = 2;
+      if (i + width > limit) break;
+      i += width;
+      col += 1;
     }
     return `${line}:${col}`;
   }
