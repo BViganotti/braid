@@ -1,0 +1,9 @@
+[package]
+name = "braid-grammar"
+description = "Grammar DSL, symbols, actions and terminal scanning for Braid"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
