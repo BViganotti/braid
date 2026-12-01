@@ -4,6 +4,7 @@
 //! regular-expression engine and the bounded input scanner. Parser crates
 //! consume the resolved [`Grammar`] and [`Token`] stream.
 
+pub mod actions;
 pub mod diagnostic;
 pub mod lexer;
 pub mod regex;
