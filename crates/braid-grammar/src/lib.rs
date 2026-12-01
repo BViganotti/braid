@@ -5,6 +5,7 @@
 //! consume the resolved [`Grammar`] and [`Token`] stream.
 
 pub mod diagnostic;
+pub mod regex;
 pub mod span;
 pub mod tree;
 
