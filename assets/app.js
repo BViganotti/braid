@@ -345,6 +345,7 @@
       state.incrementalPrevious = input;
       renderAll(report);
       setStatus(report);
+      if ($("#input").value !== state.analyzedInput) scheduleIncremental();
       const summary = report.summary || {};
       log(
         `analysis · ${summary.tokens || 0} tokens · earley ${summary.earley_accepted ? "ok" : "rejected"} · lalr ${summary.lalr_clean ? "clean" : "conflicted"} · ${fmtMs(summary.total_ms)}`,
