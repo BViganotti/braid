@@ -1,4 +1,4 @@
-.PHONY: build test release fmt check fuzz bench studio coverage loc
+.PHONY: build test release fmt check fuzz fuzz-20k bench studio e2e coverage loc verify
 
 build:
 	cargo build
@@ -18,11 +18,20 @@ fmt:
 fuzz:
 	cargo run --release -p braid-fuzz
 
+fuzz-20k:
+	cargo run --release -p braid-fuzz -- --iterations 20000
+
 bench:
 	cargo run --release -p braid-bench
 
 studio:
 	cargo run --release -p braid-studio
+
+e2e: release
+	node tests/studio_e2e.mjs
+
+verify: check test release
+	cargo test --release
 
 coverage:
 	cargo llvm-cov --summary-only
