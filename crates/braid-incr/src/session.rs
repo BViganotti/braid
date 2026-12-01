@@ -124,7 +124,11 @@ impl<'g> IncrementalSession<'g> {
         while prefix > 0 && !old.is_char_boundary(prefix) {
             prefix -= 1;
         }
-        let safe_start = if self.ignored_truncated || new_len > self.limits.max_input_bytes {
+        let had_error_overflow = self.lex_errors.iter().any(|d| d.code == "L004");
+        let safe_start = if self.ignored_truncated
+            || new_len > self.limits.max_input_bytes
+            || had_error_overflow
+        {
             0
         } else {
             sound_backoff(&self.tokens, &self.ignored, prefix)
@@ -172,6 +176,28 @@ impl<'g> IncrementalSession<'g> {
             }
         }
         errors.extend(tail_result.errors);
+        // Error caps are per scan. Reusing a prefix and scanning a tail can
+        // otherwise report up to twice the configured number of errors.
+        if errors.len() > self.limits.max_errors {
+            let first_omitted = errors
+                .get(self.limits.max_errors)
+                .and_then(|d| d.span)
+                .map(|s| s.start)
+                .unwrap_or_else(|| prefix.min(new_len));
+            errors.truncate(self.limits.max_errors);
+            if !errors.iter().any(|d| d.code == "L004") {
+                errors.push(
+                    Diagnostic::error(
+                        "L004",
+                        format!(
+                            "more than {} lexical errors; remaining input was skipped",
+                            self.limits.max_errors
+                        ),
+                    )
+                    .with_span(Span::new(first_omitted.min(new_len), new_len)),
+                );
+            }
+        }
         let reused_prefix_tokens = reused.len();
         let mut tokens = reused;
         let relexed_tokens = tail_result.tokens.len();
