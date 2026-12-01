@@ -67,7 +67,10 @@ Environment equivalents: `BRAID_PORT`, `BRAID_TOKEN`, `BRAID_NO_OPEN=1`.
   - **Diagnostics** — grammar, lexer, parser, LALR and recovery messages with
     line/column positions.
 
-The bottom event bar is a real Server-Sent Events stream. Every analysis
+The toolbar can **Export** the last full analysis as `braid-analysis.json`. The
+AST tab can download the current AST as `braid-ast.json`. Both use a local Blob
+and never contact a network. The bottom event bar is a real Server-Sent Events
+stream. Every analysis
 broadcasts a compact summary; the stream also sends heartbeats and a shutdown
 event when the server exits.
 
