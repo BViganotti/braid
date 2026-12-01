@@ -17,11 +17,11 @@ grammar Calc;
 %left STAR SLASH
 %right CARET
 
-expr : expr PLUS expr    => node("add", $1, $3)
-     | expr MINUS expr   => node("sub", $1, $3)
-     | expr STAR expr    => node("mul", $1, $3)
-     | expr SLASH expr   => node("div", $1, $3)
-     | expr CARET expr   => node("pow", $1, $3)
+expr : expr PLUS expr    => node("add", $1, text($2), $3)
+     | expr MINUS expr   => node("sub", $1, text($2), $3)
+     | expr STAR expr    => node("mul", $1, text($2), $3)
+     | expr SLASH expr   => node("div", $1, text($2), $3)
+     | expr CARET expr   => node("pow", $1, text($2), $3)
      | MINUS expr %prec CARET => node("neg", text($1), $2)
      | LPAREN expr RPAREN
      | NUMBER            => node("num", $1)
