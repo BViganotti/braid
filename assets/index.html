@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>Braid — grammar workbench</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="mark" aria-hidden="true">⌁</span>
+      <div>
+        <h1>Braid</h1>
+        <p>local parser-generator &amp; grammar workbench</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <label class="example-picker">
+        <span>Example</span>
+        <select id="example-select" aria-label="Example grammar"></select>
+      </label>
+      <button id="analyze" class="primary" title="Analyze (Ctrl/Cmd+Enter)">Analyze</button>
+      <span id="status-chip" class="chip idle">idle</span>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="editors" aria-label="Editors">
+      <div class="editor-card">
+        <div class="editor-head">
+          <h2>Grammar</h2>
+          <span id="grammar-meta" class="muted"></span>
+        </div>
+        <textarea id="grammar" spellcheck="false" autocomplete="off" aria-label="Grammar source"></textarea>
+      </div>
+      <div class="editor-card">
+        <div class="editor-head">
+          <h2>Input</h2>
+          <span id="input-meta" class="muted"></span>
+        </div>
+        <textarea id="input" spellcheck="false" autocomplete="off" aria-label="Input text"></textarea>
+      </div>
+    </section>
+
+    <section class="results" aria-live="polite">
+      <div class="tabs" role="tablist" aria-label="Analysis views">
+        <button role="tab" data-tab="overview" class="tab active" aria-selected="true">Overview</button>
+        <button role="tab" data-tab="tokens" class="tab">Tokens</button>
+        <button role="tab" data-tab="tree" class="tab">Parse tree</button>
+        <button role="tab" data-tab="ast" class="tab">AST</button>
+        <button role="tab" data-tab="items" class="tab">LALR items</button>
+        <button role="tab" data-tab="conflicts" class="tab">Conflicts</button>
+        <button role="tab" data-tab="ambiguity" class="tab">Ambiguity</button>
+        <button role="tab" data-tab="recovery" class="tab">Recovery</button>
+        <button role="tab" data-tab="incremental" class="tab">Incremental</button>
+        <button role="tab" data-tab="diagnostics" class="tab">Diagnostics</button>
+      </div>
+
+      <div id="panel-overview" class="panel active" role="tabpanel">
+        <div id="overview-empty" class="empty">Analyze a grammar to see its structure.</div>
+        <div id="overview-content" class="stack hidden"></div>
+      </div>
+      <div id="panel-tokens" class="panel" role="tabpanel">
+        <div id="tokens-content" class="stack"></div>
+      </div>
+      <div id="panel-tree" class="panel" role="tabpanel">
+        <div id="tree-content" class="stack"></div>
+      </div>
+      <div id="panel-ast" class="panel" role="tabpanel">
+        <div id="ast-content" class="stack"></div>
+      </div>
+      <div id="panel-items" class="panel" role="tabpanel">
+        <div id="items-content" class="stack"></div>
+      </div>
+      <div id="panel-conflicts" class="panel" role="tabpanel">
+        <div id="conflicts-content" class="stack"></div>
+      </div>
+      <div id="panel-ambiguity" class="panel" role="tabpanel">
+        <div id="ambiguity-content" class="stack"></div>
+      </div>
+      <div id="panel-recovery" class="panel" role="tabpanel">
+        <div id="recovery-content" class="stack"></div>
+      </div>
+      <div id="panel-incremental" class="panel" role="tabpanel">
+        <div id="incremental-content" class="stack"></div>
+      </div>
+      <div id="panel-diagnostics" class="panel" role="tabpanel">
+        <div id="diagnostics-content" class="stack"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="logbar">
+    <div class="logbar-head">
+      <h2>Event stream</h2>
+      <span id="sse-state" class="muted">connecting…</span>
+      <button id="clear-log" class="ghost small">Clear</button>
+    </div>
+    <div id="log" class="log" aria-live="polite"></div>
+  </footer>
+
+  <script src="/app.js"></script>
+</body>
+</html>
