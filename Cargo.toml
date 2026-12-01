@@ -1,0 +1,20 @@
+[workspace]
+resolver = "2"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+authors = ["Braid contributors"]
+repository = "https://github.com/BViganotti/braid"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_debug_implementations = "warn"
+
+[profile.release]
+debug = false
+lto = "thin"
+codegen-units = 1
+panic = "unwind"
