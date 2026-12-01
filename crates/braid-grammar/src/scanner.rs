@@ -49,6 +49,12 @@ pub struct TokenizeResult {
     pub truncated: bool,
     /// Byte length of the scanned input.
     pub input_len: usize,
+    /// Spans skipped by ignored terminals. Incremental tokenization uses these
+    /// to find a sound restart boundary.
+    pub ignored: Vec<Span>,
+    /// True when the ignored-span record hit its internal cap; incremental
+    /// tokenization must fall back to a full scan.
+    pub ignored_truncated: bool,
 }
 
 impl TokenizeResult {
@@ -107,6 +113,8 @@ impl Grammar {
         debug_assert_eq!(offsets.len(), chars.len() + 1);
 
         let mut tokens = Vec::new();
+        let mut ignored_spans: Vec<Span> = Vec::new();
+        let mut ignored_truncated = false;
         let mut pos = 0usize;
         let mut error_count = 0usize;
         let significant: Vec<usize> = self
@@ -143,7 +151,14 @@ impl Grammar {
                     }
                 }
                 match best {
-                    Some(end) => pos = end,
+                    Some(end) => {
+                        if ignored_spans.len() < 65_536 {
+                            ignored_spans.push(Span::new(offsets[pos], offsets[end]));
+                        } else {
+                            ignored_truncated = true;
+                        }
+                        pos = end;
+                    }
                     None => break,
                 }
             }
@@ -226,6 +241,8 @@ impl Grammar {
             errors,
             truncated,
             input_len: input.len(),
+            ignored: ignored_spans,
+            ignored_truncated,
         }
     }
 }
