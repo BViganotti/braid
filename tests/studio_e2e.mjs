@@ -9,7 +9,7 @@
  * editors and asserts on rendered analysis views. It is not a mock UI test.
  */
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
@@ -135,6 +135,18 @@ async function main() {
     step("initial analysis");
     const title = await page.title();
     assert(title.includes("Braid"), `unexpected title ${title}`);
+
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      page.click("#export-report"),
+    ]);
+    assert(download.suggestedFilename() === "braid-analysis.json", "export filename");
+    const exportPath = await download.path();
+    const exported = JSON.parse(readFileSync(exportPath, "utf8"));
+    assert(exported.ok === true, "exported report is not ok");
+    assert(exported.grammar && exported.grammar.name === "Json", "exported grammar name");
+    assert(exported.earley.accepted === true, "exported Earley acceptance");
+    assert(exported.lalr.clean === true, "exported LALR cleanliness");
 
     // Tokens view
     step("tokens view");
