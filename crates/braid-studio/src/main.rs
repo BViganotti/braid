@@ -15,6 +15,7 @@ struct Options {
     token: Option<String>,
     open: bool,
     check: bool,
+    version: bool,
 }
 
 impl Default for Options {
@@ -24,6 +25,7 @@ impl Default for Options {
             token: None,
             open: !env_flag("BRAID_NO_OPEN"),
             check: false,
+            version: false,
         }
     }
 }
@@ -38,7 +40,7 @@ fn env_flag(name: &str) -> bool {
 fn usage() -> &'static str {
     "braid — local grammar workbench\n\
      \n\
-     Usage: braid [--port N] [--no-open] [--token HEX] [--check]\n\
+     Usage: braid [--port N] [--no-open] [--token HEX] [--check] [--version]\n\
      \n\
      The server binds 127.0.0.1 only. A random capability token is generated\n\
      unless --token is supplied. The browser opens automatically unless\n\
@@ -74,6 +76,7 @@ fn parse_args(args: impl IntoIterator<Item = String>) -> Result<Option<Options>,
                 options.check = true;
                 options.open = false;
             }
+            "--version" | "-V" => options.version = true,
             other => return Err(format!("unknown argument `{other}`")),
         }
     }
@@ -110,6 +113,10 @@ fn open_browser(url: &str) -> bool {
 fn main() {
     let args = env::args().skip(1);
     let options = match parse_args(args) {
+        Ok(Some(options)) if options.version => {
+            println!("braid {}", env!("CARGO_PKG_VERSION"));
+            return;
+        }
         Ok(Some(options)) => options,
         Ok(None) => {
             print!("{}", usage());
@@ -175,6 +182,7 @@ mod tests {
         assert!(options.token.is_none());
         assert!(options.open);
         assert!(!options.check);
+        assert!(!options.version);
     }
 
     #[test]
@@ -204,6 +212,14 @@ mod tests {
     }
 
     #[test]
+    fn version_flag_is_recognized() {
+        let options = parse(&["--version"]).unwrap().unwrap();
+        assert!(options.version);
+        let options = parse(&["-V"]).unwrap().unwrap();
+        assert!(options.version);
+    }
+
+    #[test]
     fn check_mode_is_headless() {
         let options = parse(&["--check"]).unwrap().unwrap();
         assert!(options.check);
@@ -216,5 +232,7 @@ mod tests {
         assert!(text.contains("127.0.0.1"));
         assert!(text.contains("token"));
         assert!(text.contains("--no-open"));
+        assert!(text.contains("--check"));
+        assert!(text.contains("--version"));
     }
 }
