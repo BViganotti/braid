@@ -162,6 +162,17 @@ async function main() {
     const astText = await page.locator("#panel-ast").innerText();
     assert(astText.includes("object") || astText.includes("pair"), "AST missing JSON nodes");
     assert(astText.includes("token round-trip"), "AST did not report a token round-trip");
+    const [astDownload] = await Promise.all([
+      page.waitForEvent("download"),
+      page.click("#download-ast"),
+    ]);
+    assert(astDownload.suggestedFilename() === "braid-ast.json", "AST export filename");
+    const exportedAst = JSON.parse(readFileSync(await astDownload.path(), "utf8"));
+    assert(exportedAst.kind === "value", "AST export root kind");
+    assert(
+      Array.isArray(exportedAst.children) && exportedAst.children[0].kind === "object",
+      "AST export object child"
+    );
 
     // Calculator: precedence-resolved conflicts and ambiguity witness.
     step("calc example");
