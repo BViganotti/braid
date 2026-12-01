@@ -337,6 +337,20 @@
     );
   }
 
+  function exportReport() {
+    if (!state.report) return;
+    const blob = new Blob([JSON.stringify(state.report, null, 2)], {
+      type: "application/json",
+    });
+    const url = URL.createObjectURL(blob);
+    const anchor = el("a", { href: url, download: "braid-analysis.json" });
+    document.body.append(anchor);
+    anchor.click();
+    anchor.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    log("exported the last analysis report", "ok");
+  }
+
   async function analyzeNow() {
     if (state.analyzing) return;
     if (!state.token) {
@@ -354,6 +368,7 @@
         body: JSON.stringify({ grammar, input, include_recovery: true }),
       });
       state.report = report;
+      $("#export-report").disabled = false;
       state.analyzedInput = input;
       state.analyzedGrammar = grammar;
       state.incrementalPrevious = input;
@@ -367,6 +382,7 @@
       );
     } catch (error) {
       state.report = null;
+      $("#export-report").disabled = true;
       chip("error", "bad");
       log(`analysis failed: ${error.message}`, "bad");
       renderFatal(error);
@@ -1238,6 +1254,7 @@
 
   function bindEvents() {
     $("#analyze").addEventListener("click", analyzeNow);
+    $("#export-report").addEventListener("click", exportReport);
     $("#example-select").addEventListener("change", (event) => {
       const example = state.examples.find((item) => item.id === event.target.value);
       if (example) {
