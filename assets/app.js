@@ -337,18 +337,28 @@
     );
   }
 
-  function exportReport() {
-    if (!state.report) return;
-    const blob = new Blob([JSON.stringify(state.report, null, 2)], {
+  function downloadJson(filename, value) {
+    const blob = new Blob([JSON.stringify(value, null, 2)], {
       type: "application/json",
     });
     const url = URL.createObjectURL(blob);
-    const anchor = el("a", { href: url, download: "braid-analysis.json" });
+    const anchor = el("a", { href: url, download: filename });
     document.body.append(anchor);
     anchor.click();
     anchor.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function exportReport() {
+    if (!state.report) return;
+    downloadJson("braid-analysis.json", state.report);
     log("exported the last analysis report", "ok");
+  }
+
+  function exportAst() {
+    if (!state.report || !state.report.ast || !state.report.ast.available) return;
+    downloadJson("braid-ast.json", state.report.ast.tree);
+    log("exported the AST JSON", "ok");
   }
 
   async function analyzeNow() {
@@ -803,6 +813,15 @@
             ["round-trip", ast.round_trip ? "yes" : "no", ast.round_trip ? "ok" : "warn"],
           ]),
           astNode(ast.tree),
+          el(
+            "div",
+            { class: "row" },
+            el(
+              "button",
+              { id: "download-ast", class: "ghost small", onclick: exportAst },
+              "Download AST JSON"
+            )
+          ),
           el(
             "details",
             {},
