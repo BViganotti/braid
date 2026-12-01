@@ -1,3 +1,4 @@
+#![allow(dead_code)]
 //! Shared fixtures for the Braid conformance suite.
 //!
 //! Grammars are generated deterministically, never fetched. The suite has

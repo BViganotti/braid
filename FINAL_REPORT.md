@@ -2,7 +2,7 @@
 
 Repository: <https://github.com/BViganotti/braid>
 Date: 2026-12-01
-Final history: **102 commits including this report**
+Final history: **103 commits**
 Status: Definition of Done satisfied; see the checklist below.
 
 Braid is a local browser parser-generator and grammar workbench built with
@@ -55,7 +55,7 @@ malformed-input corpora, measurement code and reference implementations.
 
 ## Commits
 
-**102 commits**, one vertical slice at a time, grouped as:
+**103 commits**, one vertical slice at a time, grouped as:
 
 - P0 scaffold: workspace, license, Makefile, spans, diagnostics.
 - P1 grammar: DSL lexer, regex NFA, scanner, resolver, precedence, actions,
