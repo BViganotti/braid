@@ -1,0 +1,17 @@
+[package]
+name = "braid-tests"
+description = "Conformance, agreement and property tests for Braid"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+braid-grammar = { path = "../braid-grammar" }
+braid-earley = { path = "../braid-earley" }
+braid-lalr = { path = "../braid-lalr" }
+braid-ast = { path = "../braid-ast" }
+braid-incr = { path = "../braid-incr" }
+braid-studio = { path = "../braid-studio" }
+
+[lints]
+workspace = true
