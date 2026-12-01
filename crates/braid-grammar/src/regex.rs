@@ -54,10 +54,6 @@ impl CharClass {
         }
     }
 
-    fn newline() -> Self {
-        Self::single('\n')
-    }
-
     fn digit() -> Self {
         Self {
             ranges: vec![CharRange { lo: '0', hi: '9' }],
