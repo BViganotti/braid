@@ -337,6 +337,7 @@ pub fn parse(
     let mut derivation_count = 0usize;
     let mut max_set_states = 0usize;
     let mut forest_truncated = false;
+    let mut extra_derivations = false;
     let mut depth_blocked = false;
     let mut alternatives_blocked = false;
 
@@ -438,6 +439,7 @@ pub fn parse(
                     // materialization budget. If no root survives, the caller
                     // receives a structured limit error below.
                     forest_truncated = true;
+                    extra_derivations = true;
                     depth_blocked = true;
                     continue;
                 }
@@ -473,6 +475,7 @@ pub fn parse(
                     // alternatives (enough for a real witness) and report that
                     // the forest is truncated.
                     forest_truncated = true;
+                    extra_derivations = true;
                     continue;
                 }
                 let derived = Rc::new(Derivation {
@@ -491,6 +494,7 @@ pub fn parse(
                 if is_new {
                     if alts.len() >= limits.max_alternatives {
                         forest_truncated = true;
+                        extra_derivations = true;
                         alternatives_blocked = true;
                         continue;
                     }
@@ -572,6 +576,12 @@ pub fn parse(
     let mut ambiguity = analyze(&completions, &roots, limits.materialize());
     if forest_truncated {
         ambiguity.truncated = true;
+        if extra_derivations {
+            // A skipped derivation is a real alternative, so the grammar is
+            // ambiguous even if the retained alternatives do not show it.
+            ambiguity.ambiguous = true;
+            ambiguity.ambiguous_nodes = ambiguity.ambiguous_nodes.max(1);
+        }
         let extra = "one or more derivations were not explored because of a cycle or limit";
         ambiguity.note = Some(match ambiguity.note.take() {
             Some(note) => format!("{note}; {extra}"),
