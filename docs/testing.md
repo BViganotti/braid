@@ -109,7 +109,7 @@ request or logs a console/page error.
 ## Current gate snapshot
 
 At final verification: 335 tests pass in debug and release; line coverage is
-89.94%, function coverage 90.02%, region coverage 88.93% (`cargo llvm-cov
+89.96%, function coverage 90.13%, region coverage 88.95% (`cargo llvm-cov
 --summary-only`). The fuzz campaign completes 20,000 iterations without a panic.
 See `docs/verification.md` for the recorded commands and outputs.
 

@@ -80,7 +80,7 @@ commit; this file groups those slices.
 
 - Release build: zero warnings.
 - Debug and release tests: 335 passed, 0 failed.
-- Coverage: 89.94% lines, 90.02% functions, 88.93% regions.
+- Coverage: 89.96% lines, 90.13% functions, 88.95% regions.
 - Fuzz: 20,000 deterministic iterations, no panic.
 - Playwright: full Studio flow passed, including report/AST downloads and
   ambiguity, conflict, recovery and incremental views; no external requests.

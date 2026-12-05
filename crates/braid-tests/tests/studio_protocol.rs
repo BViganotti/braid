@@ -11,14 +11,10 @@ fn body_of(response: &str) -> Json {
 fn start() -> StudioServer {
     StudioServer::start(ServerConfig {
         port: 0,
-        token: Some("protocol-test-token".to_string()),
+        token: None,
         ..ServerConfig::default()
     })
     .expect("server")
-}
-
-fn token() -> &'static str {
-    "protocol-test-token"
 }
 
 #[test]
@@ -43,7 +39,8 @@ fn studio_serves_assets_and_security_headers() {
 #[test]
 fn examples_endpoint_matches_embedded_examples() {
     let server = start();
-    let response = http_get(server.addr(), "/api/examples?token=protocol-test-token", None).unwrap();
+    let path = format!("/api/examples?token={}", server.token());
+    let response = http_get(server.addr(), &path, None).unwrap();
     let json = body_of(&response);
     let examples = json.get("examples").unwrap().as_array().unwrap();
     assert_eq!(examples.len(), EXAMPLES.len());
@@ -61,7 +58,7 @@ fn analyze_endpoint_exposes_the_documented_report_shape() {
         let body = Json::object()
             .with("grammar", Json::string(example.grammar))
             .with("input", Json::string(example.input));
-        let response = http_post(server.addr(), "/api/analyze", token(), &body).unwrap();
+        let response = http_post(server.addr(), "/api/analyze", server.token(), &body).unwrap();
         assert!(response.contains("200 OK"), "{}", example.id);
         let report = body_of(&response);
         for key in [
@@ -110,7 +107,7 @@ fn malformed_requests_and_auth_are_rejected() {
     let bad_json = format!(
         "POST /api/analyze HTTP/1.1\r\nHost: x\r\nContent-Type: application/json\r\nContent-Length: {}\r\nX-Braid-Token: {}\r\n\r\n{}",
         bad_body.len(),
-        token(),
+        server.token(),
         bad_body
     );
     use std::io::{Read, Write};
@@ -130,7 +127,7 @@ fn incremental_endpoint_verifies_and_reports_stats() {
         .with("grammar", Json::string(example.grammar))
         .with("previous_input", Json::string(example.input))
         .with("input", Json::string(edited.clone()));
-    let response = http_post(server.addr(), "/api/incremental", token(), &body).unwrap();
+    let response = http_post(server.addr(), "/api/incremental", server.token(), &body).unwrap();
     let json = body_of(&response);
     assert_eq!(json.get("ok").unwrap().as_bool(), Some(true));
     assert_eq!(json.get("matches_full").unwrap().as_bool(), Some(true));
@@ -138,7 +135,7 @@ fn incremental_endpoint_verifies_and_reports_stats() {
     let analyzed = Json::object()
         .with("grammar", Json::string(example.grammar))
         .with("input", Json::string(edited));
-    let response = http_post(server.addr(), "/api/analyze", token(), &analyzed).unwrap();
+    let response = http_post(server.addr(), "/api/analyze", server.token(), &analyzed).unwrap();
     assert_eq!(body_of(&response).get("ok").unwrap().as_bool(), Some(true));
 }
 
@@ -146,8 +143,10 @@ fn incremental_endpoint_verifies_and_reports_stats() {
 fn concurrent_analysis_requests_are_isolated() {
     let server = start();
     let addr = server.addr();
+    let token = server.token().to_string();
     let mut handles = Vec::new();
     for worker in 0..4 {
+        let token = token.clone();
         handles.push(thread::spawn(move || {
             let example = &EXAMPLES[worker % EXAMPLES.len()];
             for _ in 0..6 {
@@ -155,7 +154,7 @@ fn concurrent_analysis_requests_are_isolated() {
                     .with("grammar", Json::string(example.grammar))
                     .with("input", Json::string(example.input));
                 let response =
-                    http_post(addr, "/api/analyze", token(), &body).unwrap();
+                    http_post(addr, "/api/analyze", &token, &body).unwrap();
                 assert!(response.contains("200 OK"));
                 let report = body_of(&response);
                 assert_eq!(report.get("ok").unwrap().as_bool(), Some(true));
@@ -177,9 +176,11 @@ fn sse_endpoint_requires_auth_and_sends_hello() {
     stream
         .set_read_timeout(Some(std::time::Duration::from_secs(2)))
         .unwrap();
-    stream
-        .write_all(b"GET /api/events?token=protocol-test-token HTTP/1.1\r\nHost: x\r\n\r\n")
-        .unwrap();
+    let request = format!(
+        "GET /api/events?token={} HTTP/1.1\r\nHost: x\r\n\r\n",
+        server.token()
+    );
+    stream.write_all(request.as_bytes()).unwrap();
     let mut all = Vec::new();
     let mut buffer = [0u8; 512];
     for _ in 0..8 {

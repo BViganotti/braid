@@ -524,7 +524,7 @@ mod tests {
     fn server() -> StudioServer {
         StudioServer::start(ServerConfig {
             port: 0,
-            token: Some("test-token".into()),
+            token: None,
             ..ServerConfig::default()
         })
         .unwrap()
@@ -549,9 +549,10 @@ mod tests {
         let server = server();
         let denied = http_get(server.addr(), "/api/examples", None).unwrap();
         assert!(denied.contains("401 Unauthorized"));
-        let header = http_get(server.addr(), "/api/examples", Some("test-token")).unwrap();
+        let header = http_get(server.addr(), "/api/examples", Some(server.token())).unwrap();
         assert!(header.contains("200 OK"));
-        let query = http_get(server.addr(), "/api/examples?token=test-token", None).unwrap();
+        let query_path = format!("/api/examples?token={}", server.token());
+        let query = http_get(server.addr(), &query_path, None).unwrap();
         assert!(query.contains("200 OK"));
         assert_eq!(
             body_of(&query)
@@ -571,7 +572,7 @@ mod tests {
         let body = Json::object()
             .with("grammar", Json::string(grammar))
             .with("input", Json::string("1 + 2"));
-        let response = http_post(server.addr(), "/api/analyze", "test-token", &body).unwrap();
+        let response = http_post(server.addr(), "/api/analyze", server.token(), &body).unwrap();
         assert!(response.contains("200 OK"));
         let json = body_of(&response);
         assert_eq!(json.get("ok").unwrap().as_bool(), Some(true));
@@ -591,7 +592,7 @@ mod tests {
         let body = Json::object()
             .with("grammar", Json::string("s : missing ;"))
             .with("input", Json::string(""));
-        let raw = http_post(server.addr(), "/api/analyze", "test-token", &body).unwrap();
+        let raw = http_post(server.addr(), "/api/analyze", server.token(), &body).unwrap();
         let json = body_of(&raw);
         assert_eq!(
             json.get("ok").and_then(Json::as_bool),
@@ -610,7 +611,7 @@ mod tests {
 
         let missing = Json::object().with("input", Json::string(""));
         let response =
-            http_post(server.addr(), "/api/analyze", "test-token", &missing).unwrap();
+            http_post(server.addr(), "/api/analyze", server.token(), &missing).unwrap();
         assert!(response.contains("400 Bad Request"), "raw response: {response:?}");
 
         let response = http_post(
@@ -632,7 +633,7 @@ mod tests {
             .with("previous_input", Json::string("1 2"))
             .with("input", Json::string("1 23 4"));
         let json = body_of(
-            &http_post(server.addr(), "/api/incremental", "test-token", &body).unwrap(),
+            &http_post(server.addr(), "/api/incremental", server.token(), &body).unwrap(),
         );
         assert_eq!(json.get("ok").unwrap().as_bool(), Some(true));
         assert_eq!(
@@ -667,9 +668,11 @@ mod tests {
         stream
             .set_read_timeout(Some(Duration::from_secs(2)))
             .unwrap();
-        stream
-            .write_all(b"GET /api/events?token=test-token HTTP/1.1\r\nHost: x\r\n\r\n")
-            .unwrap();
+        let sse_request = format!(
+            "GET /api/events?token={} HTTP/1.1\r\nHost: x\r\n\r\n",
+            server.token()
+        );
+        stream.write_all(sse_request.as_bytes()).unwrap();
         let mut all = Vec::new();
         let mut buffer = [0u8; 512];
         for _ in 0..8 {
@@ -712,7 +715,7 @@ mod tests {
         let body = Json::object()
             .with("grammar", Json::string(example.grammar))
             .with("input", Json::string(example.input));
-        let raw = http_post(server.addr(), "/api/analyze", "test-token", &body).unwrap();
+        let raw = http_post(server.addr(), "/api/analyze", server.token(), &body).unwrap();
         let json = body_of(&raw);
         assert_eq!(
             json.get("ok").and_then(Json::as_bool),
@@ -744,9 +747,11 @@ mod tests {
         stream
             .set_read_timeout(Some(Duration::from_secs(1)))
             .unwrap();
-        stream
-            .write_all(b"GET /api/events?token=test-token HTTP/1.1\r\nHost: x\r\n\r\n")
-            .unwrap();
+        let sse_request = format!(
+            "GET /api/events?token={} HTTP/1.1\r\nHost: x\r\n\r\n",
+            server.token()
+        );
+        stream.write_all(sse_request.as_bytes()).unwrap();
         drop(server);
         let mut buffer = [0u8; 1024];
         let _ = stream.read(&mut buffer);

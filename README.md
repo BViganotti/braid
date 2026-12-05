@@ -13,7 +13,7 @@ observability product, or a CLI.
 
 ## Status
 
-At the final gate: 335 tests pass in debug and release, line coverage is 89.94%,
+At the final gate: 335 tests pass in debug and release, line coverage is 89.96%,
 the 20,000-iteration fuzz campaign is panic-free, and the Playwright Studio flow
 passes with zero external requests. See [docs/verification.md](docs/verification.md)
 for commands and recorded output. Repository:

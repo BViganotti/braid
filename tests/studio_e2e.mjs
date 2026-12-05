@@ -9,6 +9,7 @@
  * editors and asserts on rendered analysis views. It is not a mock UI test.
  */
 import { spawn } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import os from "node:os";
@@ -24,7 +25,7 @@ try {
 }
 
 const PORT = process.env.BRAID_E2E_PORT || "43119";
-const TOKEN = "e2e1234cafebabe";
+const TOKEN = randomBytes(16).toString("hex");
 const BASE = `http://127.0.0.1:${PORT}`;
 const BIN = process.env.BRAID_BIN || path.join(process.cwd(), "target", "release", "braid");
 

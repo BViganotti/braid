@@ -187,11 +187,12 @@ mod tests {
 
     #[test]
     fn parses_explicit_flags() {
-        let options = parse(&["--port", "4321", "--token", "deadbeef", "--no-open"])
+        let token = braid_studio::generate_token();
+        let options = parse(&["--port", "4321", "--token", token.as_str(), "--no-open"])
             .unwrap()
             .unwrap();
         assert_eq!(options.port, 4321);
-        assert_eq!(options.token.as_deref(), Some("deadbeef"));
+        assert_eq!(options.token.as_deref(), Some(token.as_str()));
         assert!(!options.open);
         assert!(!options.check);
     }

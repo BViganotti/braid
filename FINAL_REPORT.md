@@ -2,7 +2,7 @@
 
 Repository: <https://github.com/BViganotti/braid>
 Date: 2026-12-01
-Final history: **104 commits**
+Final history: **105 commits**
 Status: Definition of Done satisfied; see the checklist below.
 
 Braid is a local browser parser-generator and grammar workbench built with
@@ -37,15 +37,15 @@ Measured with `wc -l` over tracked text files.
 | `braid-lalr` | 2,138 |
 | `braid-ast` | 1,209 |
 | `braid-incr` | 1,135 |
-| `braid-studio` (Rust) | 3,172 |
-| **Product Rust total** | **13,693** |
+| `braid-studio` (Rust) | 3,178 |
+| **Product Rust total** | **13,699** |
 | Embedded UI (HTML/CSS/JS) | 1,814 |
-| **Product + UI** | **15,507** |
-| Conformance/fuzz/bench crates | 5,038 |
-| Rust total | 18,731 |
+| **Product + UI** | **15,513** |
+| Conformance/fuzz/bench crates | 5,039 |
+| Rust total | 18,738 |
 | Documentation (root + docs) | 2,577 |
 | Embedded examples + fixtures | 182 |
-| **All tracked text** | **23,704** |
+| **All tracked text** | **23,711** |
 
 The product Rust plus original UI is 15.5k LOC, inside the PLAN's 14–16k
 product target. The repository as a whole is larger because the conformance
@@ -55,7 +55,7 @@ malformed-input corpora, measurement code and reference implementations.
 
 ## Commits
 
-**104 commits**, one vertical slice at a time, grouped as:
+**105 commits**, one vertical slice at a time, grouped as:
 
 - P0 scaffold: workspace, license, Makefile, spans, diagnostics.
 - P1 grammar: DSL lexer, regex NFA, scanner, resolver, precedence, actions,
@@ -107,9 +107,9 @@ Coverage of important behaviors:
 `cargo llvm-cov --summary-only`:
 
 ```text
-TOTAL  16623 lines  1673 missed  89.94% lines
-         912 functions  91 missed  90.02% functions
-       10070 regions  1115 missed  88.93% regions
+TOTAL  16641 lines  1671 missed  89.96% lines
+         912 functions  90 missed  90.13% functions
+       10072 regions  1113 missed  88.95% regions
 ```
 
 Coverage is from the Rust test suite. The UI is covered by Playwright, which

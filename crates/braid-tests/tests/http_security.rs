@@ -63,7 +63,7 @@ fn unsupported_and_malformed_requests_are_rejected() {
 fn oversized_body_is_rejected_by_the_server_without_reading_it_all() {
     let server = StudioServer::start(ServerConfig {
         port: 0,
-        token: Some("security-test-token".to_string()),
+        token: None,
         http: HttpLimits {
             max_body_bytes: 64,
             ..HttpLimits::default()
@@ -72,29 +72,29 @@ fn oversized_body_is_rejected_by_the_server_without_reading_it_all() {
     })
     .unwrap();
     let mut stream = std::net::TcpStream::connect(server.addr()).unwrap();
-    stream
-        .write_all(
-            b"POST /api/analyze HTTP/1.1\r\nHost: x\r\nContent-Length: 1000000\r\nX-Braid-Token: security-test-token\r\n\r\n",
-        )
-        .unwrap();
+    let request = format!(
+        "POST /api/analyze HTTP/1.1\r\nHost: x\r\nContent-Length: 1000000\r\nX-Braid-Token: {}\r\n\r\n",
+        server.token()
+    );
+    stream.write_all(request.as_bytes()).unwrap();
     let mut response = String::new();
     stream.read_to_string(&mut response).unwrap();
     assert!(response.contains("413 Payload Too Large"), "{response}");
-    assert!(!response.contains("security-test-token"));
+    assert!(!response.contains(server.token()));
 }
 
 #[test]
 fn auth_does_not_leak_and_static_assets_are_public() {
     let server = StudioServer::start(ServerConfig {
         port: 0,
-        token: Some("security-test-token".to_string()),
+        token: None,
         ..ServerConfig::default()
     })
     .unwrap();
     assert!(server.addr().ip().is_loopback());
     let denied = http_get(server.addr(), "/api/examples", None).unwrap();
     assert!(denied.contains("401 Unauthorized"));
-    assert!(!denied.contains("security-test-token"));
+    assert!(!denied.contains(server.token()));
     let root = http_get(server.addr(), "/", None).unwrap();
     assert!(root.contains("200 OK"));
     assert!(!root.contains("access-control-allow-origin"));
@@ -109,14 +109,14 @@ fn auth_does_not_leak_and_static_assets_are_public() {
     )
     .unwrap();
     assert!(invalid.contains("401 Unauthorized"));
-    assert!(!invalid.contains("security-test-token"));
+    assert!(!invalid.contains(server.token()));
 }
 
 #[test]
 fn method_errors_and_missing_fields_are_json() {
     let server = StudioServer::start(ServerConfig {
         port: 0,
-        token: Some("security-test-token".to_string()),
+        token: None,
         ..ServerConfig::default()
     })
     .unwrap();
@@ -132,7 +132,7 @@ fn method_errors_and_missing_fields_are_json() {
     let missing = http_post(
         server.addr(),
         "/api/analyze",
-        "security-test-token",
+        server.token(),
         &Json::object().with("grammar", Json::string("s : \"a\" ;")),
     )
     .unwrap();

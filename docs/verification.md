@@ -51,9 +51,9 @@ cargo llvm-cov --summary-only
 Result:
 
 ```text
-TOTAL  16623 lines  1673 missed  89.94% lines
-         912 functions  91 missed  90.02% functions
-       10070 regions  1115 missed  88.93% regions
+TOTAL  16641 lines  1671 missed  89.96% lines
+         912 functions  90 missed  90.13% functions
+       10072 regions  1113 missed  88.95% regions
 ```
 
 The remaining uncovered lines are concentrated in binary entry points
